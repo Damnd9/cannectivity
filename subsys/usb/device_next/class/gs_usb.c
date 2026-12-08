@@ -996,7 +996,7 @@ static void gs_usb_fill_echo_frame(struct net_buf *buf, uint32_t echo_id, uint8_
 	memset(payload, 0, len);
 
 	if ((frame->flags & CAN_FRAME_RTR) == 0U){
-		memcpy(payload, frame->data. MIN(len, can_dlc_to_bytes(frame->dlc)));
+		memcpy(payload, frame->data, MIN(len, can_dlc_to_bytes(frame->dlc)));
 	}
 
 	bi = udc_get_buf_info(buf);
