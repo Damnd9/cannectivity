@@ -970,20 +970,34 @@ static struct net_buf *gs_usb_buf_alloc(const struct gs_usb_config *config, uint
 	return buf;
 }
 
-static void gs_usb_fill_echo_frame_hdr(struct net_buf *buf, uint32_t echo_id, uint8_t channel,
-				       uint8_t flags, uint8_t ep)
+static void gs_usb_fill_echo_frame(struct net_buf *buf, uint32_t echo_id, uint8_t channel,
+				       uint8_t flags, uint32_t can_id,
+					   const struct can_frame *frame, uint8_t ep)
 {
 	struct gs_usb_host_frame_hdr hdr = {0};
 	struct udc_buf_info *bi;
+	uint8_t *payload;
+	size_t len;
 
 	__ASSERT_NO_MSG(buf != NULL);
 
 	hdr.echo_id = sys_cpu_to_le32(echo_id);
+	hdr.can_id = sys_cpu_to_le32(can_id);
+	hdr.can_dlc = frame->dlc;
 	hdr.channel = channel;
 	hdr.flags = flags;
 
 	net_buf_reset(buf);
 	net_buf_add_mem(buf, &hdr, sizeof(hdr));
+
+	len = ((flags & GS_USB_CAN_FLAG_FD) != 0U) ? sizeof(struct gs_usb_canfd_frame)
+								: sizeof(struct gs_usb_can_frame);
+	payload = net_buf_add(buf, len);
+	memset(payload, 0, len);
+
+	if ((frame->flags & CAN_FRAME_RTR) == 0U){
+		memcpy(payload, frame->data. MIN(len, can_dlc_to_bytes(frame->dlc)));
+	}
 
 	bi = udc_get_buf_info(buf);
 	memset(bi, 0, sizeof(struct udc_buf_info));
@@ -1426,8 +1440,8 @@ static void gs_usb_tx_thread(void *p1, void *p2, void *p3)
 		}
 
 		ep = gs_usb_get_bulk_in_ep_addr(config->c_data);
-		gs_usb_fill_echo_frame_hdr(buf, sys_le32_to_cpu(hdr->echo_id), hdr->channel,
-					   hdr->flags, ep);
+		gs_usb_fill_echo_frame(buf, sys_le32_to_cpu(hdr->echo_id), hdr->channel,
+					   hdr->flags, can_id, &frame, ep);
 
 		pchannel = POINTER_TO_UINT(channel);
 		net_buf_add_mem(buf, &pchannel, sizeof(pchannel));
