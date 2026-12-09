@@ -1320,9 +1320,6 @@ static void gs_usb_can_tx_callback(const struct device *can_dev, int error, void
 	uintptr_t *pchannel = net_buf_remove_mem(buf, sizeof(uintptr_t));
 	struct gs_usb_channel_data *channel = UINT_TO_POINTER(*pchannel);
 	struct gs_usb_data *data = CONTAINER_OF(channel, struct gs_usb_data, channels[channel->ch]);
-	struct gs_usb_host_frame_hdr *hdr = (struct gs_usb_host_frame_hdr *)buf->data;
-	size_t padding;
-	uint8_t *tail;
 
 	if (error != 0) {
 		/* There is currently no way to report a dropped frame to the host driver */
@@ -1339,15 +1336,7 @@ static void gs_usb_can_tx_callback(const struct device *can_dev, int error, void
 			LOG_ERR("failed to get TX timestamp (err %d)", err);
 		}
 	}
-#endif /* CONFIG_USBD_GS_USB_TIMESTAMP */
 
-	if ((hdr->flags & GS_USB_CAN_FLAG_FD) != 0U) {
-		padding = sizeof(struct gs_usb_canfd_frame);
-	} else {
-		padding = sizeof(struct gs_usb_can_frame);
-	}
-
-#ifdef CONFIG_USBD_GS_USB_TIMESTAMP
 	if ((channel->mode & GS_USB_CAN_MODE_HW_TIMESTAMP) != 0U) {
 		net_buf_add_le32(buf, timestamp);
 	}
