@@ -1347,9 +1347,6 @@ static void gs_usb_can_tx_callback(const struct device *can_dev, int error, void
 		padding = sizeof(struct gs_usb_can_frame);
 	}
 
-	tail = net_buf_add(buf, padding);
-	memset(tail, 0, padding);
-
 #ifdef CONFIG_USBD_GS_USB_TIMESTAMP
 	if ((channel->mode & GS_USB_CAN_MODE_HW_TIMESTAMP) != 0U) {
 		net_buf_add_le32(buf, timestamp);
